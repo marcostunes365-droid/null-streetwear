@@ -1,7 +1,8 @@
-import { eq, desc } from "drizzle-orm";
+
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, products, collections, cartItems, orders, paymentConfig, siteContent, aboutPage, featuredProducts } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { eq, desc, inArray } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -101,7 +102,12 @@ export async function getAllProducts() {
 export async function getFeaturedProducts(limit = 6) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(products).where(eq(products.featured, 1)).limit(limit);
+  // Get featured products from the featuredProducts table, ordered by order
+  const featured = await db.select({ productId: featuredProducts.productId }).from(featuredProducts).orderBy(featuredProducts.order).limit(limit);
+  if (featured.length === 0) return [];
+  // Get the actual product details
+  const productIds = featured.map(f => f.productId);
+  return db.select().from(products).where(inArray(products.id, productIds));
 }
 
 export async function getProductBySlug(slug: string) {
