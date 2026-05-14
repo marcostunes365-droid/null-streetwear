@@ -166,15 +166,15 @@ export async function createOrder(userId: number, total: number, items: string) 
 }
 
 // Admin Product mutations
-export async function createProduct(name: string, description: string, price: number, stock: number, collectionId?: number) {
+export async function createProduct(name: string, description: string, price: number, stock: number, collectionId?: number, imageUrl?: string) {
   const db = await getDb();
   if (!db) return undefined;
   const slug = name.toLowerCase().replace(/\s+/g, '-');
-  const result = await db.insert(products).values({ name, slug, description, price, stock, collectionId, featured: 0 });
+  const result = await db.insert(products).values({ name, slug, description, price, stock, collectionId, imageUrl, featured: 0 });
   return result;
 }
 
-export async function updateProduct(id: number, updates: { name?: string; description?: string; price?: number; stock?: number }) {
+export async function updateProduct(id: number, updates: { name?: string; description?: string; price?: number; stock?: number; collectionId?: number; imageUrl?: string }) {
   const db = await getDb();
   if (!db) return undefined;
   const updateSet: any = { ...updates };
@@ -191,15 +191,15 @@ export async function deleteProduct(id: number) {
 }
 
 // Admin Collection mutations
-export async function createCollection(name: string, description: string) {
+export async function createCollection(name: string, description: string, imageUrl?: string) {
   const db = await getDb();
   if (!db) return undefined;
   const slug = name.toLowerCase().replace(/\s+/g, '-');
-  const result = await db.insert(collections).values({ name, slug, description });
+  const result = await db.insert(collections).values({ name, slug, description, imageUrl });
   return result;
 }
 
-export async function updateCollection(id: number, updates: { name?: string; description?: string }) {
+export async function updateCollection(id: number, updates: { name?: string; description?: string; imageUrl?: string }) {
   const db = await getDb();
   if (!db) return undefined;
   const updateSet: any = { ...updates };
