@@ -40,9 +40,13 @@ export default function FeaturedProducts() {
             <div key={product.id} className="group cursor-pointer">
               {/* Product Image */}
               <div className="relative aspect-square bg-muted rounded-sm overflow-hidden mb-4 transition-all duration-300">
-                <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black flex items-center justify-center">
-                  <span className="text-muted-foreground text-sm">Imagem do Produto</span>
-                </div>
+                {product.imageUrl ? (
+                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black flex items-center justify-center">
+                    <span className="text-muted-foreground text-sm">Imagem do Produto</span>
+                  </div>
+                )}
                 
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-end justify-center pb-6 opacity-0 group-hover:opacity-100">
