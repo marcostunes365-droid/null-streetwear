@@ -33,7 +33,7 @@ export default function Cart() {
     );
   }
 
-  const total = cartItems?.reduce((sum, item) => sum + (item.quantity * 100), 0) || 0;
+  const total = cartItems?.reduce((sum, item) => sum + item.quantity, 0) || 0;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -79,7 +79,7 @@ export default function Cart() {
                       <h3 className="font-semibold text-foreground">Produto #{item.productId}</h3>
                       <p className="text-sm text-muted-foreground">Quantidade: {item.quantity}</p>
                       <p className="text-lg font-bold text-foreground">
-                        R$ {((item.quantity * 100) / 100).toFixed(2)}
+                        R$ {item.quantity.toFixed(2)}
                       </p>
                     </div>
 
@@ -103,7 +103,7 @@ export default function Cart() {
                   <div className="space-y-3 border-t border-b border-border py-6">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="text-foreground">R$ {(total / 100).toFixed(2)}</span>
+                      <span className="text-foreground">R$ {total.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Frete</span>
@@ -113,7 +113,7 @@ export default function Cart() {
 
                   <div className="flex justify-between">
                     <span className="font-semibold text-foreground">Total</span>
-                    <span className="text-2xl font-bold text-foreground">R$ {(total / 100).toFixed(2)}</span>
+                    <span className="text-2xl font-bold text-foreground">R$ {total.toFixed(2)}</span>
                   </div>
 
                   <a href="/checkout" className="block w-full py-4 bg-accent text-black font-semibold rounded-sm hover:bg-gray-400 transition-all text-center">

@@ -107,7 +107,7 @@ export default function ProductDetail() {
                   {product.name}
                 </h1>
                 <p className="text-2xl md:text-3xl font-bold text-foreground">
-                  R$ {(product.price / 100).toFixed(2)}
+                  R$ {parseFloat(product.price.toString()).toFixed(2)}
                 </p>
               </div>
 

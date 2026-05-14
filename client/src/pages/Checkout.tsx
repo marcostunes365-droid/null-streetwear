@@ -24,7 +24,7 @@ export default function Checkout() {
   const { data: enabledPaymentMethods } = trpc.payment.config.enabled.useQuery();
   const createOrderMutation = trpc.orders.create.useMutation();
 
-  const total = cartItems?.reduce((sum, item) => sum + (item.quantity * 100), 0) || 0;
+  const total = cartItems?.reduce((sum, item) => sum + item.quantity, 0) || 0;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -43,7 +43,7 @@ export default function Checkout() {
 
     try {
       await createOrderMutation.mutateAsync({
-        total: total / 100,
+        total: total,
         items: itemsJson,
       });
 
@@ -110,13 +110,13 @@ export default function Checkout() {
                   {cartItems?.map(item => (
                     <div key={item.id} className="flex justify-between">
                       <span className="text-muted-foreground">Produto #{item.productId} x {item.quantity}</span>
-                      <span className="text-foreground">R$ {((item.quantity * 100) / 100).toFixed(2)}</span>
+                      <span className="text-foreground">R$ {item.quantity.toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
-                  <span>R$ {(total / 100).toFixed(2)}</span>
+                  <span>R$ {total.toFixed(2)}</span>
                 </div>
                 <button
                   onClick={() => setStep("shipping")}

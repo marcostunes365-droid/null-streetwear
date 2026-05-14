@@ -110,7 +110,7 @@ export default function Products() {
                       {product.description}
                     </p>
                     <p className="text-base md:text-lg font-bold text-foreground pt-1 md:pt-2">
-                      R$ {(product.price / 100).toFixed(2)}
+                      R$ {parseFloat(product.price.toString()).toFixed(2)}
                     </p>
                   </div>
                 </a>
