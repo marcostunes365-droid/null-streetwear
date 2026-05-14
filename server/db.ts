@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, collections, cartItems, orders, paymentConfig } from "../drizzle/schema";
+import { InsertUser, users, products, collections, cartItems, orders, paymentConfig, siteContent, aboutPage, featuredProducts } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -240,4 +240,69 @@ export async function getEnabledPaymentMethods() {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(paymentConfig).where(eq(paymentConfig.enabled, 1));
+}
+
+
+// Site Content (CMS) queries
+export async function getSiteContent(key: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(siteContent).where(eq(siteContent.key, key)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAllSiteContent() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(siteContent);
+}
+
+export async function upsertSiteContent(key: string, value: string, type: 'text' | 'image' | 'json' = 'text') {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(siteContent).values({ key, value, type }).onDuplicateKeyUpdate({ set: { value, type } });
+}
+
+// About Page queries
+export async function getAboutPage() {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(aboutPage).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function upsertAboutPage(data: { title: string; subtitle?: string; content?: string; imageUrl?: string }) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const existing = await getAboutPage();
+  if (existing) {
+    return db.update(aboutPage).set(data).where(eq(aboutPage.id, existing.id));
+  } else {
+    return db.insert(aboutPage).values(data as any);
+  }
+}
+
+// Featured Products queries
+export async function getFeaturedProductsConfig() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(featuredProducts).orderBy(featuredProducts.order);
+}
+
+export async function addFeaturedProduct(productId: number, order: number = 0) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(featuredProducts).values({ productId, order });
+}
+
+export async function removeFeaturedProduct(productId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(featuredProducts).where(eq(featuredProducts.productId, productId));
+}
+
+export async function updateFeaturedProductOrder(productId: number, order: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.update(featuredProducts).set({ order }).where(eq(featuredProducts.productId, productId));
 }

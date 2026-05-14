@@ -61,43 +61,23 @@ export const appRouter = router({
         const result = await db.deleteProduct(input.id);
         return { success: true, result };
       }),
-      uploadImage: protectedProcedure.input(z.object({ fileName: z.string(), fileData: z.string() })).mutation(async ({ ctx, input }) => {
-        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
-        try {
-          const buffer = Buffer.from(input.fileData, 'base64');
-          const { url } = await storagePut(`products/${input.fileName}`, buffer, 'image/jpeg');
-          return { success: true, url };
-        } catch (error) {
-          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao fazer upload de imagem' });
-        }
-      }),
     }),
     collections: router({
-      create: protectedProcedure.input(z.object({ name: z.string(), description: z.string(), imageUrl: z.string().optional() })).mutation(async ({ ctx, input }) => {
+      create: protectedProcedure.input(z.object({ name: z.string(), description: z.string().optional(), imageUrl: z.string().optional() })).mutation(async ({ ctx, input }) => {
         if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
-        const result = await db.createCollection(input.name, input.description, input.imageUrl);
+        const result = await db.createCollection(input.name, input.description || '', input.imageUrl);
         return { success: true, result };
       }),
       update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().optional(), description: z.string().optional(), imageUrl: z.string().optional() })).mutation(async ({ ctx, input }) => {
         if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
         const { id, ...updates } = input;
-        const result = await db.updateCollection(id, updates);
+        const result = await db.updateCollection(id, updates as any);
         return { success: true, result };
       }),
       delete: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => {
         if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
         const result = await db.deleteCollection(input.id);
         return { success: true, result };
-      }),
-      uploadImage: protectedProcedure.input(z.object({ fileName: z.string(), fileData: z.string() })).mutation(async ({ ctx, input }) => {
-        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
-        try {
-          const buffer = Buffer.from(input.fileData, 'base64');
-          const { url } = await storagePut(`collections/${input.fileName}`, buffer, 'image/jpeg');
-          return { success: true, url };
-        } catch (error) {
-          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Erro ao fazer upload de imagem' });
-        }
       }),
     }),
   }),
@@ -111,6 +91,44 @@ export const appRouter = router({
         const { provider, ...updates } = input;
         const result = await db.updatePaymentConfig(provider, updates);
         return { success: true, result };
+      }),
+    }),
+  }),
+
+  cms: router({
+    content: router({
+      get: publicProcedure.input(z.object({ key: z.string() })).query(({ input }) => db.getSiteContent(input.key)),
+      all: publicProcedure.query(() => db.getAllSiteContent()),
+      update: protectedProcedure.input(z.object({ key: z.string(), value: z.string(), type: z.enum(['text', 'image', 'json']).optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.upsertSiteContent(input.key, input.value, (input.type || 'text') as 'text' | 'image' | 'json');
+        return { success: true };
+      }),
+    }),
+    about: router({
+      get: publicProcedure.query(() => db.getAboutPage()),
+      update: protectedProcedure.input(z.object({ title: z.string(), subtitle: z.string().optional(), content: z.string().optional(), imageUrl: z.string().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.upsertAboutPage(input);
+        return { success: true };
+      }),
+    }),
+    featured: router({
+      list: publicProcedure.query(() => db.getFeaturedProductsConfig()),
+      add: protectedProcedure.input(z.object({ productId: z.number(), order: z.number().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.addFeaturedProduct(input.productId, input.order || 0);
+        return { success: true };
+      }),
+      remove: protectedProcedure.input(z.object({ productId: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.removeFeaturedProduct(input.productId);
+        return { success: true };
+      }),
+      updateOrder: protectedProcedure.input(z.object({ productId: z.number(), order: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.updateFeaturedProductOrder(input.productId, input.order);
+        return { success: true };
       }),
     }),
   }),

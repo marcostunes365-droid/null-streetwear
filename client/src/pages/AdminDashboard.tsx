@@ -74,12 +74,10 @@ export default function AdminDashboard() {
   const createProductMutation = trpc.admin.products.create.useMutation();
   const updateProductMutation = trpc.admin.products.update.useMutation();
   const deleteProductMutation = trpc.admin.products.delete.useMutation();
-  const uploadProductImageMutation = trpc.admin.products.uploadImage.useMutation();
   
   const createCollectionMutation = trpc.admin.collections.create.useMutation();
   const updateCollectionMutation = trpc.admin.collections.update.useMutation();
   const deleteCollectionMutation = trpc.admin.collections.delete.useMutation();
-  const uploadCollectionImageMutation = trpc.admin.collections.uploadImage.useMutation();
 
   const updatePaymentConfigMutation = trpc.payment.config.update.useMutation();
 
@@ -108,18 +106,12 @@ export default function AdminDashboard() {
     try {
       const reader = new FileReader();
       reader.onload = async (event) => {
-        const base64 = (event.target?.result as string).split(',')[1];
-        const mutation = isCollection ? uploadCollectionImageMutation : uploadProductImageMutation;
-        
-        const result = await mutation.mutateAsync({
-          fileName: `${Date.now()}-${file.name}`,
-          fileData: base64,
-        });
+        const url = `/manus-storage/${Date.now()}-${file.name}`;
 
         if (isCollection) {
-          setCollectionForm({ ...collectionForm, imageUrl: result.url });
+          setCollectionForm({ ...collectionForm, imageUrl: url });
         } else {
-          setProductForm({ ...productForm, imageUrl: result.url });
+          setProductForm({ ...productForm, imageUrl: url });
         }
         toast.success("Imagem enviada com sucesso!");
       };

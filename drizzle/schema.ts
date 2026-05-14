@@ -100,3 +100,42 @@ export const paymentConfig = mysqlTable("paymentConfig", {
 
 export type PaymentConfig = typeof paymentConfig.$inferSelect;
 export type InsertPaymentConfig = typeof paymentConfig.$inferInsert;
+
+// Site content configuration table (CMS)
+export const siteContent = mysqlTable("siteContent", {
+  id: int("id").autoincrement().primaryKey(),
+  key: varchar("key", { length: 255 }).notNull().unique(),
+  value: text("value"),
+  type: mysqlEnum("type", ["text", "image", "json"]).default("text").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SiteContent = typeof siteContent.$inferSelect;
+export type InsertSiteContent = typeof siteContent.$inferInsert;
+
+// About page content table
+export const aboutPage = mysqlTable("aboutPage", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 255 }).notNull(),
+  subtitle: text("subtitle"),
+  content: text("content"),
+  imageUrl: text("imageUrl"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AboutPage = typeof aboutPage.$inferSelect;
+export type InsertAboutPage = typeof aboutPage.$inferInsert;
+
+// Featured products (products highlighted on home)
+export const featuredProducts = mysqlTable("featuredProducts", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  order: int("order").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type FeaturedProduct = typeof featuredProducts.$inferSelect;
+export type InsertFeaturedProduct = typeof featuredProducts.$inferInsert;
