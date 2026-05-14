@@ -1,8 +1,8 @@
 
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, collections, cartItems, orders, paymentConfig, siteContent, aboutPage, featuredProducts } from "../drizzle/schema";
+import { InsertUser, users, products, collections, cartItems, orders, paymentConfig, siteContent, aboutPage, featuredProducts, productSizes, productColors, productVariations, cartItemsV2 } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, and } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -311,4 +311,99 @@ export async function updateFeaturedProductOrder(productId: number, order: numbe
   const db = await getDb();
   if (!db) return undefined;
   return db.update(featuredProducts).set({ order }).where(eq(featuredProducts.productId, productId));
+}
+
+
+// Product Sizes queries
+export async function getProductSizes(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(productSizes).where(eq(productSizes.productId, productId));
+}
+
+export async function addProductSize(productId: number, size: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(productSizes).values({ productId, size });
+}
+
+export async function deleteProductSize(sizeId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(productSizes).where(eq(productSizes.id, sizeId));
+}
+
+// Product Colors queries
+export async function getProductColors(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(productColors).where(eq(productColors.productId, productId));
+}
+
+export async function addProductColor(productId: number, color: string, colorHex?: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(productColors).values({ productId, color, colorHex });
+}
+
+export async function deleteProductColor(colorId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(productColors).where(eq(productColors.id, colorId));
+}
+
+// Product Variations queries
+export async function getProductVariations(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(productVariations).where(eq(productVariations.productId, productId));
+}
+
+export async function addProductVariation(productId: number, sizeId: number, colorId: number, stock: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(productVariations).values({ productId, sizeId, colorId, stock });
+}
+
+export async function updateProductVariationStock(variationId: number, stock: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.update(productVariations).set({ stock }).where(eq(productVariations.id, variationId));
+}
+
+export async function deleteProductVariation(variationId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(productVariations).where(eq(productVariations.id, variationId));
+}
+
+// Cart Items V2 queries (with size and color)
+export async function getCartItemsV2(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(cartItemsV2).where(eq(cartItemsV2.userId, userId));
+}
+
+export async function addCartItemV2(userId: number, productId: number, quantity: number = 1, sizeId?: number, colorId?: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.insert(cartItemsV2).values({ userId, productId, quantity, sizeId, colorId });
+}
+
+export async function updateCartItemV2Quantity(cartItemId: number, quantity: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.update(cartItemsV2).set({ quantity }).where(eq(cartItemsV2.id, cartItemId));
+}
+
+export async function deleteCartItemV2(cartItemId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(cartItemsV2).where(eq(cartItemsV2.id, cartItemId));
+}
+
+export async function clearCartV2(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(cartItemsV2).where(eq(cartItemsV2.userId, userId));
 }

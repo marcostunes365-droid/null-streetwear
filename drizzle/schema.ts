@@ -139,3 +139,57 @@ export const featuredProducts = mysqlTable("featuredProducts", {
 
 export type FeaturedProduct = typeof featuredProducts.$inferSelect;
 export type InsertFeaturedProduct = typeof featuredProducts.$inferInsert;
+
+// Product sizes table
+export const productSizes = mysqlTable("productSizes", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  size: varchar("size", { length: 50 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ProductSize = typeof productSizes.$inferSelect;
+export type InsertProductSize = typeof productSizes.$inferInsert;
+
+// Product colors table
+export const productColors = mysqlTable("productColors", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  color: varchar("color", { length: 50 }).notNull(),
+  colorHex: varchar("colorHex", { length: 7 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ProductColor = typeof productColors.$inferSelect;
+export type InsertProductColor = typeof productColors.$inferInsert;
+
+// Product variations (size + color combinations with stock)
+export const productVariations = mysqlTable("productVariations", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  sizeId: int("sizeId").notNull(),
+  colorId: int("colorId").notNull(),
+  stock: int("stock").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ProductVariation = typeof productVariations.$inferSelect;
+export type InsertProductVariation = typeof productVariations.$inferInsert;
+
+// Updated cart items to include size and color
+export const cartItemsV2 = mysqlTable("cartItemsV2", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  productId: int("productId").notNull(),
+  sizeId: int("sizeId"),
+  colorId: int("colorId"),
+  quantity: int("quantity").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CartItemV2 = typeof cartItemsV2.$inferSelect;
+export type InsertCartItemV2 = typeof cartItemsV2.$inferInsert;

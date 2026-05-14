@@ -131,6 +131,50 @@ export const appRouter = router({
         return { success: true };
       }),
     }),
+    sizes: router({
+      list: publicProcedure.input(z.object({ productId: z.number() })).query(({ input }) => db.getProductSizes(input.productId)),
+      add: protectedProcedure.input(z.object({ productId: z.number(), size: z.string() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.addProductSize(input.productId, input.size);
+        return { success: true };
+      }),
+      delete: protectedProcedure.input(z.object({ sizeId: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.deleteProductSize(input.sizeId);
+        return { success: true };
+      }),
+    }),
+    colors: router({
+      list: publicProcedure.input(z.object({ productId: z.number() })).query(({ input }) => db.getProductColors(input.productId)),
+      add: protectedProcedure.input(z.object({ productId: z.number(), color: z.string(), colorHex: z.string().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.addProductColor(input.productId, input.color, input.colorHex);
+        return { success: true };
+      }),
+      delete: protectedProcedure.input(z.object({ colorId: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.deleteProductColor(input.colorId);
+        return { success: true };
+      }),
+    }),
+    variations: router({
+      list: publicProcedure.input(z.object({ productId: z.number() })).query(({ input }) => db.getProductVariations(input.productId)),
+      add: protectedProcedure.input(z.object({ productId: z.number(), sizeId: z.number(), colorId: z.number(), stock: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.addProductVariation(input.productId, input.sizeId, input.colorId, input.stock);
+        return { success: true };
+      }),
+      updateStock: protectedProcedure.input(z.object({ variationId: z.number(), stock: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.updateProductVariationStock(input.variationId, input.stock);
+        return { success: true };
+      }),
+      delete: protectedProcedure.input(z.object({ variationId: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        await db.deleteProductVariation(input.variationId);
+        return { success: true };
+      }),
+    }),
   }),
 });
 

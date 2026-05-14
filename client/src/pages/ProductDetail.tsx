@@ -11,12 +11,18 @@ import Footer from "@/components/Footer";
 export default function ProductDetail() {
   const [, params] = useRoute("/product/:slug");
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState<number | null>(null);
+  const [selectedColor, setSelectedColor] = useState<number | null>(null);
   const { user } = useAuth();
 
   const { data: product, isLoading } = trpc.products.bySlug.useQuery(
     { slug: params?.slug || "" },
     { enabled: !!params?.slug }
   );
+
+  // Sizes and colors will be added in next phase
+  const sizes: any[] = [];
+  const colors: any[] = [];
 
   const addToCartMutation = trpc.cart.add.useMutation();
 
@@ -117,6 +123,8 @@ export default function ProductDetail() {
                   {product.description}
                 </p>
               </div>
+
+              {/* Tamanhos e cores serão adicionados na próxima fase */}
 
               <div className="space-y-3 md:space-y-4">
                 <h3 className="text-xs md:text-sm font-semibold text-foreground uppercase tracking-wider">Quantidade</h3>
