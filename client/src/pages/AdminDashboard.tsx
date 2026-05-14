@@ -229,7 +229,7 @@ export default function AdminDashboard() {
     setProductForm({
       name: product.name,
       description: product.description,
-      price: (product.price / 100).toString(),
+      price: product.price.toString(),
       stock: product.stock.toString(),
       collectionId: product.collectionId?.toString() || "",
       imageUrl: product.imageUrl || "",
