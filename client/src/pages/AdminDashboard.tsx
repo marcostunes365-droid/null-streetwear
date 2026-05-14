@@ -4,6 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Plus, Edit2, Trash2, ArrowLeft, Upload, X } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import FeaturedProductsAdmin from "@/components/FeaturedProductsAdmin";
 import { toast } from "sonner";
 
 const PAYMENT_PROVIDERS = [
@@ -39,7 +40,7 @@ const PAYMENT_PROVIDERS = [
 
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"products" | "collections" | "payment">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "collections" | "payment" | "content" | "featured">("products");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -314,6 +315,20 @@ export default function AdminDashboard() {
               }`}
             >
               Coleções
+            </button>
+            <button
+              onClick={() => {
+                setActiveTab("featured");
+                setShowForm(false);
+                setEditingId(null);
+              }}
+              className={`px-4 py-3 font-medium transition-colors whitespace-nowrap ${
+                activeTab === "featured"
+                  ? "text-foreground border-b-2 border-accent -mb-px"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Destaques
             </button>
             <button
               onClick={() => {
@@ -729,6 +744,17 @@ export default function AdminDashboard() {
                   <p className="text-center text-muted-foreground py-8">Nenhuma coleção cadastrada</p>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* Featured Tab */}
+          {activeTab === "featured" && (
+            <div className="space-y-8">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-2">Produtos em Destaque</h2>
+                <p className="text-sm text-muted-foreground">Escolha quais produtos aparecem em destaque na homepage</p>
+              </div>
+              <FeaturedProductsAdmin />
             </div>
           )}
         </div>
