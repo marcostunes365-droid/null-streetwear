@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, products, collections, cartItems, orders } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -90,3 +90,77 @@ export async function getUserByOpenId(openId: string) {
 }
 
 // TODO: add feature queries here as your schema grows.
+
+// Products queries
+export async function getAllProducts() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(products).orderBy(desc(products.createdAt));
+}
+
+export async function getFeaturedProducts(limit = 6) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(products).where(eq(products.featured, 1)).limit(limit);
+}
+
+export async function getProductBySlug(slug: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getProductsByCollection(collectionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(products).where(eq(products.collectionId, collectionId));
+}
+
+// Collections queries
+export async function getAllCollections() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(collections).orderBy(desc(collections.createdAt));
+}
+
+export async function getCollectionBySlug(slug: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(collections).where(eq(collections.slug, slug)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+// Cart queries
+export async function getUserCartItems(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(cartItems).where(eq(cartItems.userId, userId));
+}
+
+export async function addToCart(userId: number, productId: number, quantity: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.insert(cartItems).values({ userId, productId, quantity });
+  return result;
+}
+
+export async function removeFromCart(cartItemId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(cartItems).where(eq(cartItems.id, cartItemId));
+}
+
+// Orders queries
+export async function getUserOrders(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
+}
+
+export async function createOrder(userId: number, total: number, items: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.insert(orders).values({ userId, total, items });
+  return result;
+}

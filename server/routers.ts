@@ -1,10 +1,11 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import * as db from "./db";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -17,12 +18,28 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  products: router({
+    list: publicProcedure.query(() => db.getAllProducts()),
+    featured: publicProcedure.query(() => db.getFeaturedProducts()),
+    bySlug: publicProcedure.input(z.object({ slug: z.string() })).query(({ input }) => db.getProductBySlug(input.slug)),
+    byCollection: publicProcedure.input(z.object({ collectionId: z.number() })).query(({ input }) => db.getProductsByCollection(input.collectionId)),
+  }),
+
+  collections: router({
+    list: publicProcedure.query(() => db.getAllCollections()),
+    bySlug: publicProcedure.input(z.object({ slug: z.string() })).query(({ input }) => db.getCollectionBySlug(input.slug)),
+  }),
+
+  cart: router({
+    list: protectedProcedure.query(({ ctx }) => db.getUserCartItems(ctx.user.id)),
+    add: protectedProcedure.input(z.object({ productId: z.number(), quantity: z.number().default(1) })).mutation(({ ctx, input }) => db.addToCart(ctx.user.id, input.productId, input.quantity)),
+    remove: protectedProcedure.input(z.object({ cartItemId: z.number() })).mutation(({ input }) => db.removeFromCart(input.cartItemId)),
+  }),
+
+  orders: router({
+    list: protectedProcedure.query(({ ctx }) => db.getUserOrders(ctx.user.id)),
+    create: protectedProcedure.input(z.object({ total: z.number(), items: z.string() })).mutation(({ ctx, input }) => db.createOrder(ctx.user.id, input.total, input.items)),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
