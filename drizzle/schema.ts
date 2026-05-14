@@ -84,3 +84,19 @@ export const orders = mysqlTable("orders", {
 
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = typeof orders.$inferInsert;
+
+// Payment configuration table
+export const paymentConfig = mysqlTable("paymentConfig", {
+  id: int("id").autoincrement().primaryKey(),
+  provider: mysqlEnum("provider", ["stripe", "mercadopago", "pagseguro", "pix"]).notNull().unique(),
+  enabled: int("enabled").default(0).notNull(),
+  apiKey: text("apiKey"),
+  apiSecret: text("apiSecret"),
+  webhookSecret: text("webhookSecret"),
+  instructions: text("instructions"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PaymentConfig = typeof paymentConfig.$inferSelect;
+export type InsertPaymentConfig = typeof paymentConfig.$inferInsert;

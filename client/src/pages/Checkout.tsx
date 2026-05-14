@@ -4,10 +4,12 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { ArrowLeft, Lock } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import { toast } from "sonner";
 
 export default function Checkout() {
   const { user } = useAuth();
   const [step, setStep] = useState<"cart" | "shipping" | "payment" | "confirmation">("cart");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -19,6 +21,7 @@ export default function Checkout() {
   });
 
   const { data: cartItems } = trpc.cart.list.useQuery(undefined, { enabled: !!user });
+  const { data: enabledPaymentMethods } = trpc.payment.config.enabled.useQuery();
   const createOrderMutation = trpc.orders.create.useMutation();
 
   const total = cartItems?.reduce((sum, item) => sum + (item.quantity * 100), 0) || 0;
@@ -38,12 +41,18 @@ export default function Checkout() {
       }))
     );
 
-    await createOrderMutation.mutateAsync({
-      total: total / 100,
-      items: itemsJson,
-    });
+    try {
+      await createOrderMutation.mutateAsync({
+        total: total / 100,
+        items: itemsJson,
+      });
 
-    setStep("confirmation");
+      setStep("confirmation");
+      toast.success("Pedido criado com sucesso!");
+    } catch (error) {
+      toast.error("Erro ao criar pedido");
+      console.error(error);
+    }
   };
 
   if (!user) {
@@ -79,15 +88,15 @@ export default function Checkout() {
           </div>
 
           {/* Steps */}
-          <div className="flex gap-4 mb-12 justify-center">
+          <div className="flex gap-4 mb-12 justify-center overflow-x-auto">
             {["cart", "shipping", "payment", "confirmation"].map((s, i) => (
-              <div key={s} className="flex items-center gap-4">
+              <div key={s} className="flex items-center gap-4 flex-shrink-0">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
                   step === s ? "bg-accent text-black" : "bg-muted text-muted-foreground"
                 }`}>
                   {i + 1}
                 </div>
-                {i < 3 && <div className="w-12 h-1 bg-border" />}
+                {i < 3 && <div className="w-12 h-1 bg-border hidden md:block" />}
               </div>
             ))}
           </div>
@@ -201,29 +210,110 @@ export default function Checkout() {
             {step === "payment" && (
               <div className="space-y-8">
                 <h2 className="text-2xl font-bold text-foreground">Pagamento</h2>
-                <div className="border border-border rounded-sm p-6 space-y-4">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-                    <Lock className="w-4 h-4" />
-                    Transação segura
+                
+                {/* Payment Methods */}
+                {enabledPaymentMethods && enabledPaymentMethods.length > 0 ? (
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">Selecione um método de pagamento:</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {enabledPaymentMethods.map((method) => (
+                        <button
+                          key={method.provider}
+                          onClick={() => setSelectedPaymentMethod(method.provider)}
+                          className={`p-4 border rounded-sm transition-all ${
+                            selectedPaymentMethod === method.provider
+                              ? "border-accent bg-muted"
+                              : "border-border hover:border-accent"
+                          }`}
+                        >
+                          <div className="font-semibold text-foreground text-left">
+                            {method.provider === "stripe" && "Stripe"}
+                            {method.provider === "mercadopago" && "Mercado Pago"}
+                            {method.provider === "pagseguro" && "PagSeguro"}
+                            {method.provider === "pix" && "Pix Direto"}
+                          </div>
+                          <div className="text-xs text-muted-foreground text-left">
+                            {method.provider === "stripe" && "Cartão de crédito/débito"}
+                            {method.provider === "mercadopago" && "Pix, cartão e boleto"}
+                            {method.provider === "pagseguro" && "Pix e cartão"}
+                            {method.provider === "pix" && "QR code manual"}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Payment Details Based on Selected Method */}
+                    {selectedPaymentMethod === "stripe" && (
+                      <div className="border border-border rounded-sm p-6 space-y-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                          <Lock className="w-4 h-4" />
+                          Transação segura via Stripe
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Número do Cartão"
+                          className="w-full px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                          <input
+                            type="text"
+                            placeholder="MM/AA"
+                            className="px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
+                          />
+                          <input
+                            type="text"
+                            placeholder="CVV"
+                            className="px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedPaymentMethod === "mercadopago" && (
+                      <div className="border border-border rounded-sm p-6 space-y-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                          <Lock className="w-4 h-4" />
+                          Você será redirecionado para Mercado Pago
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Clique em "Confirmar Pedido" para prosseguir com o pagamento via Mercado Pago.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedPaymentMethod === "pagseguro" && (
+                      <div className="border border-border rounded-sm p-6 space-y-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                          <Lock className="w-4 h-4" />
+                          Você será redirecionado para PagSeguro
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Clique em "Confirmar Pedido" para prosseguir com o pagamento via PagSeguro.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedPaymentMethod === "pix" && (
+                      <div className="border border-border rounded-sm p-6 space-y-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                          <Lock className="w-4 h-4" />
+                          Pix Direto
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Após confirmar o pedido, você receberá as instruções de pagamento via Pix por email.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                  <input
-                    type="text"
-                    placeholder="Número do Cartão"
-                    className="w-full px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
-                  />
-                  <div className="grid grid-cols-2 gap-4">
-                    <input
-                      type="text"
-                      placeholder="MM/AA"
-                      className="px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
-                    />
-                    <input
-                      type="text"
-                      placeholder="CVV"
-                      className="px-4 py-3 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent"
-                    />
+                ) : (
+                  <div className="border border-border rounded-sm p-8 text-center space-y-4">
+                    <p className="text-lg font-semibold text-foreground">Pagamento em Breve</p>
+                    <p className="text-sm text-muted-foreground">
+                      Os métodos de pagamento ainda não foram configurados. Por enquanto, você pode criar o pedido e entrar em contato conosco para finalizar o pagamento.
+                    </p>
                   </div>
-                </div>
+                )}
+
                 <div className="flex gap-4">
                   <button
                     onClick={() => setStep("shipping")}
@@ -233,7 +323,7 @@ export default function Checkout() {
                   </button>
                   <button
                     onClick={handleSubmitOrder}
-                    disabled={createOrderMutation.isPending}
+                    disabled={createOrderMutation.isPending || (enabledPaymentMethods && enabledPaymentMethods.length > 0 && !selectedPaymentMethod)}
                     className="flex-1 py-3 bg-accent text-black font-medium rounded-sm hover:bg-gray-400 transition-all disabled:opacity-50"
                   >
                     {createOrderMutation.isPending ? "Processando..." : "Confirmar Pedido"}

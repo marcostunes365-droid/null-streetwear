@@ -101,6 +101,19 @@ export const appRouter = router({
       }),
     }),
   }),
+
+  payment: router({
+    config: router({
+      list: publicProcedure.query(() => db.getAllPaymentConfigs()),
+      enabled: publicProcedure.query(() => db.getEnabledPaymentMethods()),
+      update: protectedProcedure.input(z.object({ provider: z.string(), enabled: z.number().optional(), apiKey: z.string().optional(), apiSecret: z.string().optional(), webhookSecret: z.string().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const { provider, ...updates } = input;
+        const result = await db.updatePaymentConfig(provider, updates);
+        return { success: true, result };
+      }),
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, collections, cartItems, orders } from "../drizzle/schema";
+import { InsertUser, users, products, collections, cartItems, orders, paymentConfig } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -213,4 +213,31 @@ export async function deleteCollection(id: number) {
   const db = await getDb();
   if (!db) return undefined;
   return db.delete(collections).where(eq(collections.id, id));
+}
+
+
+// Payment Configuration queries
+export async function getAllPaymentConfigs() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(paymentConfig);
+}
+
+export async function getPaymentConfigByProvider(provider: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(paymentConfig).where(eq(paymentConfig.provider, provider as any)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updatePaymentConfig(provider: string, updates: { enabled?: number; apiKey?: string; apiSecret?: string; webhookSecret?: string }) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.update(paymentConfig).set(updates).where(eq(paymentConfig.provider, provider as any));
+}
+
+export async function getEnabledPaymentMethods() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(paymentConfig).where(eq(paymentConfig.enabled, 1));
 }

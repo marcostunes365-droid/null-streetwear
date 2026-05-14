@@ -6,9 +6,40 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
 
+const PAYMENT_PROVIDERS = [
+  {
+    id: "stripe",
+    name: "Stripe",
+    description: "Cartão de crédito e débito",
+    instructionUrl: "https://dashboard.stripe.com/apikeys",
+    fields: ["apiKey"],
+  },
+  {
+    id: "mercadopago",
+    name: "Mercado Pago",
+    description: "Pix, cartão e boleto",
+    instructionUrl: "https://www.mercadopago.com.br/developers/pt-BR/reference",
+    fields: ["apiKey"],
+  },
+  {
+    id: "pagseguro",
+    name: "PagSeguro / PagBank",
+    description: "Pix e cartão",
+    instructionUrl: "https://pagseguro.uol.com.br/",
+    fields: ["apiKey"],
+  },
+  {
+    id: "pix",
+    name: "Pix Direto",
+    description: "QR code manual",
+    instructionUrl: "#",
+    fields: ["apiKey"],
+  },
+];
+
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"products" | "collections">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "collections" | "payment">("products");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,9 +62,13 @@ export default function AdminDashboard() {
     imageUrl: "",
   });
 
+  // Payment form state
+  const [paymentForm, setPaymentForm] = useState<Record<string, any>>({});
+
   // Queries
   const { data: products, refetch: refetchProducts } = trpc.products.list.useQuery();
   const { data: collections, refetch: refetchCollections } = trpc.collections.list.useQuery();
+  const { data: paymentConfigs, refetch: refetchPaymentConfigs } = trpc.payment.config.list.useQuery();
 
   // Mutations
   const createProductMutation = trpc.admin.products.create.useMutation();
@@ -45,6 +80,8 @@ export default function AdminDashboard() {
   const updateCollectionMutation = trpc.admin.collections.update.useMutation();
   const deleteCollectionMutation = trpc.admin.collections.delete.useMutation();
   const uploadCollectionImageMutation = trpc.admin.collections.uploadImage.useMutation();
+
+  const updatePaymentConfigMutation = trpc.payment.config.update.useMutation();
 
   // Redirect if not admin
   if (!user || user.role !== "admin") {
@@ -92,6 +129,23 @@ export default function AdminDashboard() {
       console.error(error);
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  // Handle payment config update
+  const handleUpdatePaymentConfig = async (provider: string, enabled: boolean) => {
+    try {
+      await updatePaymentConfigMutation.mutateAsync({
+        provider,
+        enabled: enabled ? 1 : 0,
+        apiKey: paymentForm[`${provider}_apiKey`] || undefined,
+        apiSecret: paymentForm[`${provider}_apiSecret`] || undefined,
+      });
+      toast.success("Configuração atualizada!");
+      refetchPaymentConfigs();
+    } catch (error) {
+      toast.error("Erro ao atualizar configuração");
+      console.error(error);
     }
   };
 
@@ -240,14 +294,14 @@ export default function AdminDashboard() {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-4 mb-8 border-b border-border">
+          <div className="flex gap-4 mb-8 border-b border-border overflow-x-auto">
             <button
               onClick={() => {
                 setActiveTab("products");
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className={`px-4 py-3 font-medium transition-colors ${
+              className={`px-4 py-3 font-medium transition-colors whitespace-nowrap ${
                 activeTab === "products"
                   ? "text-foreground border-b-2 border-accent -mb-px"
                   : "text-muted-foreground hover:text-foreground"
@@ -261,7 +315,7 @@ export default function AdminDashboard() {
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className={`px-4 py-3 font-medium transition-colors ${
+              className={`px-4 py-3 font-medium transition-colors whitespace-nowrap ${
                 activeTab === "collections"
                   ? "text-foreground border-b-2 border-accent -mb-px"
                   : "text-muted-foreground hover:text-foreground"
@@ -269,7 +323,102 @@ export default function AdminDashboard() {
             >
               Coleções
             </button>
+            <button
+              onClick={() => {
+                setActiveTab("payment");
+                setShowForm(false);
+                setEditingId(null);
+              }}
+              className={`px-4 py-3 font-medium transition-colors whitespace-nowrap ${
+                activeTab === "payment"
+                  ? "text-foreground border-b-2 border-accent -mb-px"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Pagamento
+            </button>
           </div>
+
+          {/* Payment Tab */}
+          {activeTab === "payment" && (
+            <div className="space-y-8">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-2">Configurar Métodos de Pagamento</h2>
+                <p className="text-sm text-muted-foreground">Ative e configure os métodos de pagamento que você deseja aceitar</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {PAYMENT_PROVIDERS.map((provider) => {
+                  const config = paymentConfigs?.find(c => c.provider === provider.id);
+                  const isEnabled = config?.enabled === 1;
+
+                  return (
+                    <div key={provider.id} className="border border-border rounded-sm p-6 space-y-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h3 className="font-semibold text-foreground text-lg">{provider.name}</h3>
+                          <p className="text-sm text-muted-foreground">{provider.description}</p>
+                        </div>
+                        <button
+                          onClick={() => handleUpdatePaymentConfig(provider.id, !isEnabled)}
+                          disabled={updatePaymentConfigMutation.isPending}
+                          className={`px-3 py-1 rounded text-sm font-medium transition-all ${
+                            isEnabled
+                              ? "bg-accent text-black hover:bg-gray-400"
+                              : "border border-border text-foreground hover:bg-muted"
+                          }`}
+                        >
+                          {isEnabled ? "Ativo" : "Inativo"}
+                        </button>
+                      </div>
+
+                      {isEnabled && (
+                        <div className="space-y-3 pt-4 border-t border-border">
+                          {provider.fields.map((field) => (
+                            <div key={field}>
+                              <label className="block text-xs font-medium text-foreground mb-1 uppercase tracking-wider">
+                                {field === "apiKey" ? "Chave API" : field === "apiSecret" ? "Segredo API" : field}
+                              </label>
+                              <input
+                                type="password"
+                                placeholder={`Insira sua ${field === "apiKey" ? "chave API" : "chave secreta"}`}
+                                value={paymentForm[`${provider.id}_${field}`] || ""}
+                                onChange={(e) => setPaymentForm({ ...paymentForm, [`${provider.id}_${field}`]: e.target.value })}
+                                className="w-full px-3 py-2 bg-muted border border-border rounded-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-accent text-sm"
+                              />
+                            </div>
+                          ))}
+
+                          <a
+                            href={provider.instructionUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-accent hover:underline"
+                          >
+                            Como obter as credenciais →
+                          </a>
+
+                          <button
+                            onClick={() => handleUpdatePaymentConfig(provider.id, true)}
+                            disabled={updatePaymentConfigMutation.isPending}
+                            className="w-full py-2 bg-accent text-black font-medium rounded-sm hover:bg-gray-400 transition-all disabled:opacity-50 text-sm"
+                          >
+                            {updatePaymentConfigMutation.isPending ? "Salvando..." : "Salvar Credenciais"}
+                          </button>
+                        </div>
+                      )}
+
+                      {!isEnabled && (
+                        <p className="text-xs text-muted-foreground italic">
+                          Clique em "Ativo" para configurar este método de pagamento
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Products Tab */}
           {activeTab === "products" && (
