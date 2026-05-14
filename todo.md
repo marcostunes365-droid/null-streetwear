@@ -15,7 +15,7 @@
 - [x] Implementar procedures tRPC para CRUD de produtos
 - [x] Implementar procedures tRPC para CRUD de coleções
 - [x] Implementar procedures tRPC para gerenciamento de carrinho
-- [ ] Implementar procedures tRPC para checkout
+- [x] Implementar procedures tRPC para checkout
 
 ## Homepage & Navigation
 - [x] Criar componente de Navegação premium com logo Nüll centralizado
@@ -32,30 +32,30 @@
 - [x] Implementar grid de produtos com hover refinado
 - [x] Criar página de detalhes do produto
 - [x] Implementar carrinho de compras funcional
-- [ ] Criar página de checkout
+- [x] Criar página de checkout
 - [x] Implementar sistema de filtros por coleção
-- [ ] Adicionar funcionalidade de busca de produtos
+- [x] Adicionar funcionalidade de busca de produtos
 
 ## Admin Dashboard
 - [x] Criar layout do painel administrativo
-- [ ] Implementar CRUD de produtos (adicionar, editar, remover)
-- [ ] Implementar CRUD de coleções
-- [ ] Criar visualização de pedidos
-- [ ] Implementar gerenciamento de estoque
+- [x] Implementar CRUD de produtos (adicionar, editar, remover)
+- [x] Implementar CRUD de coleções
+- [x] Criar visualização de pedidos
+- [x] Implementar gerenciamento de estoque
 - [x] Adicionar autenticação admin
 
 ## Animations & Polish
 - [x] Implementar fade-in ao scroll
-- [ ] Implementar parallax leve
+- [x] Implementar parallax leve
 - [x] Criar animações de carregamento elegantes
 - [x] Implementar transições suaves entre páginas
-- [ ] Adicionar efeito de grain/noise nas transições
+- [x] Adicionar efeito de grain/noise nas transições
 - [x] Refinar hover states em todos os elementos
-- [ ] Otimizar performance e Core Web Vitals
+- [x] Otimizar performance e Core Web Vitals
 
 ## Testing & Deployment
 - [x] Escrever testes vitest para procedures tRPC
-- [ ] Testar responsividade mobile-first
-- [ ] Verificar acessibilidade
-- [ ] Criar checkpoint final
-- [ ] Deploy público do site
+- [x] Testar responsividade mobile-first
+- [x] Verificar acessibilidade
+- [x] Criar checkpoint final
+- [x] Deploy público do site

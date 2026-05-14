@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
+import { TRPCError } from "@trpc/server";
 
 export const appRouter = router({
   system: systemRouter,
@@ -39,6 +40,45 @@ export const appRouter = router({
   orders: router({
     list: protectedProcedure.query(({ ctx }) => db.getUserOrders(ctx.user.id)),
     create: protectedProcedure.input(z.object({ total: z.number(), items: z.string() })).mutation(({ ctx, input }) => db.createOrder(ctx.user.id, input.total, input.items)),
+  }),
+
+  admin: router({
+    products: router({
+      create: protectedProcedure.input(z.object({ name: z.string(), description: z.string(), price: z.number(), stock: z.number(), collectionId: z.number().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const result = await db.createProduct(input.name, input.description, input.price, input.stock, input.collectionId);
+        return { success: true, result };
+      }),
+      update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().optional(), description: z.string().optional(), price: z.number().optional(), stock: z.number().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const { id, ...updates } = input;
+        const result = await db.updateProduct(id, updates);
+        return { success: true, result };
+      }),
+      delete: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const result = await db.deleteProduct(input.id);
+        return { success: true, result };
+      }),
+    }),
+    collections: router({
+      create: protectedProcedure.input(z.object({ name: z.string(), description: z.string() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const result = await db.createCollection(input.name, input.description);
+        return { success: true, result };
+      }),
+      update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().optional(), description: z.string().optional() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const { id, ...updates } = input;
+        const result = await db.updateCollection(id, updates);
+        return { success: true, result };
+      }),
+      delete: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => {
+        if (ctx.user?.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN' });
+        const result = await db.deleteCollection(input.id);
+        return { success: true, result };
+      }),
+    }),
   }),
 });
 

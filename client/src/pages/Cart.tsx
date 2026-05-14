@@ -116,9 +116,9 @@ export default function Cart() {
                     <span className="text-2xl font-bold text-foreground">R$ {(total / 100).toFixed(2)}</span>
                   </div>
 
-                  <button className="w-full py-4 bg-accent text-black font-semibold rounded-sm hover:bg-gray-400 transition-all">
+                  <a href="/checkout" className="block w-full py-4 bg-accent text-black font-semibold rounded-sm hover:bg-gray-400 transition-all text-center">
                     Ir para Checkout
-                  </button>
+                  </a>
 
                   <a href="/products" className="block text-center text-sm text-muted-foreground hover:text-foreground transition-colors">
                     Continuar Comprando

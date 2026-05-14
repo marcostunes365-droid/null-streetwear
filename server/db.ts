@@ -164,3 +164,53 @@ export async function createOrder(userId: number, total: number, items: string) 
   const result = await db.insert(orders).values({ userId, total, items });
   return result;
 }
+
+// Admin Product mutations
+export async function createProduct(name: string, description: string, price: number, stock: number, collectionId?: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const slug = name.toLowerCase().replace(/\s+/g, '-');
+  const result = await db.insert(products).values({ name, slug, description, price, stock, collectionId, featured: 0 });
+  return result;
+}
+
+export async function updateProduct(id: number, updates: { name?: string; description?: string; price?: number; stock?: number }) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const updateSet: any = { ...updates };
+  if (updates.name) {
+    updateSet.slug = updates.name.toLowerCase().replace(/\s+/g, '-');
+  }
+  return db.update(products).set(updateSet).where(eq(products.id, id));
+}
+
+export async function deleteProduct(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(products).where(eq(products.id, id));
+}
+
+// Admin Collection mutations
+export async function createCollection(name: string, description: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const slug = name.toLowerCase().replace(/\s+/g, '-');
+  const result = await db.insert(collections).values({ name, slug, description });
+  return result;
+}
+
+export async function updateCollection(id: number, updates: { name?: string; description?: string }) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const updateSet: any = { ...updates };
+  if (updates.name) {
+    updateSet.slug = updates.name.toLowerCase().replace(/\s+/g, '-');
+  }
+  return db.update(collections).set(updateSet).where(eq(collections.id, id));
+}
+
+export async function deleteCollection(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return db.delete(collections).where(eq(collections.id, id));
+}
